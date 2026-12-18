@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>VGATES</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#111418">
+<style>
+:root{--bg:#15181c;--pn:#20252b;--ln:#323941;--tx:#e8ecef;--mu:#9aa5b1;--ac:#30d158;--wa:#ffd60a;--er:#ff453a;--bl:#0a84ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:#0f1215;border-bottom:1px solid var(--ln);padding:8px 10px}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{padding:3px 8px;border-radius:10px;background:var(--pn);font-size:13px;white-space:nowrap}
+.ok{color:var(--ac)}.wa{color:var(--wa)}.er{color:var(--er)}.mu{color:var(--mu)}
+nav{display:flex;gap:4px;margin-top:8px;overflow-x:auto}
+nav button{flex:1;min-width:70px;background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:8px 4px;font-size:14px}
+nav button.on{background:var(--bl);border-color:var(--bl)}
+main{padding:10px;max-width:900px;margin:0 auto}
+section{display:none}section.on{display:block}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:10px}
+.card h3{margin:0 0 8px;font-size:15px;color:var(--mu);font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--ln)}
+.row:first-of-type{border-top:0}
+.row label{flex:1}
+.row label.sw{flex:none}
+.row .v{min-width:46px;text-align:right;color:var(--mu);font-variant-numeric:tabular-nums}
+input[type=range]{flex:1.4;accent-color:var(--bl)}
+select,input[type=text],input[type=number]{background:#111417;color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:7px;font-size:15px;max-width:60%}
+input[type=number]{width:90px}
+button.b{background:#2c333b;color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:9px 12px;font-size:15px}
+button.p{background:var(--bl);border-color:var(--bl)}
+button.d{color:var(--er)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sw{position:relative;width:52px;height:30px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#3a424b;border-radius:15px;transition:.15s}
+.sw span:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+.sw input:checked+span{background:var(--ac)}.sw input:checked+span:before{transform:translateX(22px)}
+.big{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:600}
+.web{font-size:11px;color:var(--wa);margin-left:6px}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+.stat div{background:#111417;border-radius:8px;padding:6px 8px}.stat b{display:block;font-size:18px}
+#map,#lay{width:100%;touch-action:none;border-radius:10px;background:#0d1013;display:block}
+#map{height:58vh}
+.gl{font-size:13px;color:var(--mu)}
+.fl{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--ln)}
+.fl:first-child{border-top:0}.fl span{flex:1}.fl button{padding:4px 9px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px;border-top:1px solid var(--ln);text-align:left}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:10px;display:none;z-index:9}
+</style></head><body>
+<header>
+ <div class="top">
+  <b>VGATES</b>
+  <span class="badge" id="conn">verbinde…</span>
+  <button class="b" id="bt-btn" style="display:none;padding:3px 10px">Bluetooth verbinden</button>
+  <span class="badge" id="st">–</span>
+  <span class="badge" id="gps">GPS –</span>
+  <span class="badge" id="bat">Akku –</span>
+ </div>
+ <nav>
+  <button data-t="gates" class="on">Gates</button><button data-t="edit">Strecke</button><button data-t="osd">OSD</button><button data-t="layout">Layout</button><button data-t="laps">Runden</button><button data-t="adv">Mehr</button>
+ </nav>
+</header>
+<main>
+
+<!-- ================= GATES ================= -->
+<section id="s-gates" class="on">
+ <div class="card"><div class="big"><span>Gates anzeigen</span><label class="sw"><input type="checkbox" data-f="vgates" data-k="enable"><span></span></label></div></div>
+ <div class="card"><h3>Aktuell</h3><div class="stat">
+  <div>Zustand<b id="g-state">–</b></div><div>Runde<b id="g-lap">–</b></div><div>Zeit<b id="g-run">–</b></div>
+  <div>Beste<b id="g-best">–</b></div><div>Letzte<b id="g-last">–</b></div><div>Gate<b id="g-gate">–</b></div></div>
+  <div class="gl" id="g-msg"></div>
+ </div>
+ <div class="card"><h3>Strecke</h3>
+  <div class="row"><label>Streckenart</label><select id="course-sel"></select></div>
+  <div class="row"><label>Feste Nummer (0 = immer neu)</label><input type="number" data-f="vgates" data-k="seed" min="0" max="99999"></div>
+  <div class="row"><label>Größe</label><input type="range" min="0.5" max="2" step="0.1" data-f="vgates" data-k="scale"><span class="v" data-show="scale"></span></div>
+  <div class="row"><label>Gespiegelt</label><label class="sw"><input type="checkbox" data-f="vgates" data-k="mirror"><span></span></label></div>
+  <div class="row"><label>Strecke beim nächsten Start behalten</label><label class="sw"><input type="checkbox" data-f="vgates" data-k="keep"><span></span></label></div>
+  <div class="btns"><button class="b p" id="btn-new">Neue Strecke würfeln</button></div>
+ </div>
+ <div class="card"><h3>Gates</h3>
+  <div class="btns"><button class="b" data-gs="15,9">Klein 15×9</button><button class="b" data-gs="20,12">Normal 20×12</button><button class="b" data-gs="30,18">Groß 30×18</button></div>
+  <div class="row"><label>Breite m</label><input type="range" min="8" max="50" step="1" data-f="vgates" data-k="gate_w"><span class="v" data-show="gate_w"></span></div>
+  <div class="row"><label>Höhe m</label><input type="range" min="5" max="30" step="1" data-f="vgates" data-k="gate_h"><span class="v" data-show="gate_h"></span></div>
+  <div class="row"><label>Niedrigstes Gate m</label><input type="range" min="10" max="80" step="5" data-f="vgates" data-k="hmin"><span class="v" data-show="hmin"></span></div>
+  <div class="row"><label>Höchstes Gate m</label><input type="range" min="30" max="120" step="5" data-f="vgates" data-k="hmax"><span class="v" data-show="hmax"></span></div>
+  <div class="row"><label>Kalibrier-Modus (Horizont)</label><label class="sw"><input type="checkbox" id="calsw"><span></span></label></div>
+  <div class="row"><label>Simulation (virtueller Flieger fliegt die Strecke)</label><label class="sw"><input type="checkbox" id="simsw"><span></span></label></div>
+ </div>
+</section>
+
+<!-- ================= STRECKE / KARTE ================= -->
+<section id="s-edit">
+ <div class="card">
+  <canvas id="map"></canvas>
+  <div class="btns">
+   <select id="tiles"><option value="sat">Satellit</option><option value="osm">Karte</option><option value="none">ohne Karte</option></select>
+   <button class="b" id="m-plane">Zum Flieger</button><button class="b" id="m-fit">Ganze Strecke</button>
+   <button class="b" id="m-zin">+</button><button class="b" id="m-zout">−</button>
+  </div>
+  <div class="gl">Tippen = Gate hinzufügen, Gate antippen = auswählen, ziehen = verschieben. Karte nur mit Internet am Handy (mobile Daten), sonst Raster.</div>
+ </div>
+ <div class="card"><h3>Strecke jetzt setzen (ohne Start)</h3>
+  <div class="gl">Startpunkt = aktuelle Position des Fliegers. Richtung einstellen – orange auf der Karte: Startrichtung, erlaubter Bereich und Mindestabstand. Dann „Strecke hier setzen“. Die Strecke bleibt auch beim echten Start erhalten.</div>
+  <div class="row"><label>Startrichtung</label><input type="range" min="0" max="359" step="1" id="pl-b"><span class="v" id="pl-bv"></span></div>
+  <div class="btns"><button class="b" id="pl-m15">−15°</button><button class="b" id="pl-p15">+15°</button><button class="b p" id="pl-go">Strecke hier setzen</button></div>
+ </div>
+ <div class="card" id="sel-card" style="display:none"><h3 id="sel-title">Gate</h3>
+  <div class="row"><label>Höhe über Start m</label><input type="range" min="10" max="150" step="1" id="sel-h"><span class="v" id="sel-hv"></span></div>
+  <div class="row"><label>Richtung automatisch</label><label class="sw"><input type="checkbox" id="sel-auto"><span></span></label></div>
+  <div class="row"><label>Richtung °</label><input type="range" min="0" max="359" step="1" id="sel-d"><span class="v" id="sel-dv"></span></div>
+  <div class="btns"><button class="b" id="sel-prev">◀ früher</button><button class="b" id="sel-next">später ▶</button><button class="b d" id="sel-rm">Gate entfernen</button></div>
+ </div>
+ <div class="card"><h3>Strecke bearbeiten</h3>
+  <div class="row"><label>Name</label><input type="text" id="ed-name" placeholder="z.B. Heimplatz" maxlength="24"></div>
+  <div class="row"><label>Gespeicherte laden</label><select id="ed-load"></select></div>
+  <div class="gl" id="ed-info">0 Gates</div>
+  <div class="btns">
+   <button class="b" id="ed-here">+ Gate am Flieger</button>
+   <button class="b" id="ed-cur">Aktuelle Strecke übernehmen</button>
+   <button class="b d" id="ed-clear">Editor leeren</button>
+  </div>
+  <div class="btns"><button class="b p" id="ed-save">Speichern</button><button class="b p" id="ed-fly">Diese Strecke fliegen</button></div>
+ </div>
+</section>
+
+<!-- ================= OSD (myosd) ================= -->
+<section id="s-osd">
+ <div class="card"><div class="big"><span>Werte-Anzeige (myosd)</span><label class="sw"><input type="checkbox" data-f="myosd" data-k="enable"><span></span></label></div></div>
+ <div class="card"><h3>Darstellung</h3>
+  <div class="row"><label>Schriftgröße</label><select data-f="myosd" data-k="size"><option value="1">klein</option><option value="2">mittel</option><option value="3">groß</option></select></div>
+  <div class="row"><label>Anordnung</label><select data-f="myosd" data-k="layout"><option value="column">untereinander</option><option value="row">nebeneinander</option></select></div>
+  <div class="row"><label>Kürzel vor den Werten</label><label class="sw"><input type="checkbox" data-f="myosd" data-k="labels"><span></span></label></div>
+  <div class="row"><label>Hintergrund</label><input type="range" min="0" max="255" step="5" data-f="myosd" data-k="bg"><span class="v" data-show="bg" data-sf="myosd"></span></div>
+  <div class="row"><label>Textfarbe</label><input type="color" data-f="myosd" data-k="color"></div>
+  <div class="row"><label>Position x / y</label><span><input type="number" data-f="myosd" data-k="x" min="0" max="1900"> <input type="number" data-f="myosd" data-k="y" min="0" max="1060"></span></div>
+ </div>
+ <div class="card"><h3>Warnungen (rot)</h3>
+  <div class="row"><label>Sky-Temperatur ab °C (0=aus)</label><input type="number" data-f="myosd" data-k="warn_stemp" min="0" max="120"></div>
+  <div class="row"><label>FC-Akku ab % (0=aus)</label><input type="number" data-f="myosd" data-k="warn_batpct" min="0" max="100"></div>
+  <div class="row"><label>FC-Spannung ab V (0=aus)</label><input type="number" data-f="myosd" data-k="warn_fcvolt" min="0" max="60" step="0.1"></div>
+ </div>
+ <div class="card"><h3>Werte (Reihenfolge mit ▲▼)</h3><div id="fields"></div></div>
+</section>
+
+<!-- ================= LAYOUT ================= -->
+<section id="s-layout">
+ <div class="card">
+  <canvas id="lay"></canvas>
+  <div class="gl">Kästen mit dem Finger verschieben: <span class="ok">grün</span> = Werte (myosd), <span class="wa">gelb</span> = Rundenanzeige (vgates). Grau schraffiert = Rand ohne Gates.</div>
+ </div>
+ <div class="card"><h3>Rundenanzeige</h3>
+  <div class="row"><label>Anzeigen</label><label class="sw"><input type="checkbox" data-f="vgates" data-k="hud"><span></span></label></div>
+  <div class="row"><label>Schriftgröße</label><select data-f="vgates" data-k="hud_size"><option value="1">klein</option><option value="2">mittel</option><option value="3">groß</option></select></div>
+  <div class="row"><label>Position x / y</label><span><input type="number" data-f="vgates" data-k="hud_x" min="0" max="1900"> <input type="number" data-f="vgates" data-k="hud_y" min="0" max="1060"></span></div>
+ </div>
+ <div class="card"><h3>Rand ohne Gates (für das FC-OSD)</h3>
+  <div class="row"><label>oben</label><input type="range" min="0" max="250" step="5" data-f="vgates" data-k="m_top"><span class="v" data-show="m_top"></span></div>
+  <div class="row"><label>unten</label><input type="range" min="0" max="250" step="5" data-f="vgates" data-k="m_bottom"><span class="v" data-show="m_bottom"></span></div>
+  <div class="row"><label>links</label><input type="range" min="0" max="400" step="5" data-f="vgates" data-k="m_left"><span class="v" data-show="m_left"></span></div>
+  <div class="row"><label>rechts</label><input type="range" min="0" max="400" step="5" data-f="vgates" data-k="m_right"><span class="v" data-show="m_right"></span></div>
+ </div>
+</section>
+
+<!-- ================= RUNDEN ================= -->
+<section id="s-laps">
+ <div class="card"><h3>Letzte Runden (neueste oben)</h3><table><thead><tr><th>Strecke</th><th>Runde</th><th>Zeit</th><th></th></tr></thead><tbody id="laps"></tbody></table>
+  <div class="gl">Gespeichert auf der Gnd in /usrdata/fpv/vgates_runden.csv (wird nur ergänzt, nie gelöscht).</div></div>
+</section>
+
+<!-- ================= MEHR ================= -->
+<section id="s-adv">
+ <div class="card"><h3>Start-Erkennung &amp; Bereich</h3>
+  <div class="row"><label>Sektor ± Grad vor dir</label><input type="range" min="20" max="90" step="5" data-f="vgates" data-k="sector"><span class="v" data-show="sector"></span></div>
+  <div class="row"><label>Mindestabstand vor Startlinie m</label><input type="range" min="30" max="300" step="10" data-f="vgates" data-k="ymin"><span class="v" data-show="ymin"></span></div>
+  <div class="row"><label>Max. Entfernung m</label><input type="range" min="200" max="1500" step="50" data-f="vgates" data-k="rmax"><span class="v" data-show="rmax"></span></div>
+  <div class="row"><label>Start ab km/h</label><input type="number" data-f="vgates" data-k="launch_kmh" min="10" max="80"></div>
+  <div class="row"><label>Startrichtung nach m</label><input type="number" data-f="vgates" data-k="launch_dist" min="20" max="200"></div>
+  <div class="row"><label>Toleranz Durchflug m</label><input type="number" data-f="vgates" data-k="tol" min="0" max="15"></div>
+ </div>
+ <div class="card"><h3>Kamera</h3>
+  <div class="row"><label>Sichtfeld diagonal °</label><input type="number" data-f="vgates" data-k="fov_diag" min="60" max="200"></div>
+  <div class="row"><label>Kamera-Neigung °</label><input type="number" data-f="vgates" data-k="cam_tilt" min="-30" max="60"></div>
+  <div class="row"><label>Bildmitte y-Versatz px</label><input type="number" data-f="vgates" data-k="cy_off" min="-300" max="300"></div>
+  <div class="row"><label>Richtungsquelle</label><select data-f="vgates" data-k="yaw_src"><option value="att">FC-Lage</option><option value="auto">GPS ab 20 km/h</option><option value="gps">GPS-Kurs</option></select></div>
+  <div class="row"><label>Glättung ms (0 = aus, wie bis 2.3)</label><input type="number" data-f="vgates" data-k="smooth_ms" min="0" max="300" value="120"></div>
+  <div class="row"><label>Latenzausgleich ms (nur ohne Glättung)</label><input type="number" data-f="vgates" data-k="lat_comp_ms" min="0" max="400"></div>
+  <div class="row"><label>Pitch-Vorzeichen</label><select data-f="vgates" data-k="pitch_sign"><option value="-1">-1 (iNav)</option><option value="1">1</option></select></div>
+ </div>
+ <div class="card"><h3>Aussehen der Gates</h3>
+  <div class="gl">Fertige Stile (setzen alle Werte darunter, danach einzeln anpassbar):</div>
+  <div class="btns" id="stile"></div>
+  <div class="row"><label>Form</label><select data-f="vgates" data-k="gate_shape"><option value="rund">rund</option><option value="eckig">eckig</option><option value="ring">Ring</option><option value="ecken">nur Ecken</option></select></div>
+  <div class="row"><label>Eckenradius %</label><input type="range" min="0" max="100" step="5" value="30" data-f="vgates" data-k="corner"><span class="v" data-show="corner"></span></div>
+  <div class="row"><label>Farbverlauf</label><select data-f="vgates" data-k="grad"><option value="1">oben → unten</option><option value="2">links → rechts</option><option value="0">aus</option></select></div>
+  <div class="row"><label>Nächstes Gate</label><input type="color" data-f="vgates" data-k="col_next" value="#30FF50"><input type="color" data-f="vgates" data-k="col_next2" value="#00D8FF"></div>
+  <div class="row"><label>Übernächstes</label><input type="color" data-f="vgates" data-k="col_after" value="#FFD020"><input type="color" data-f="vgates" data-k="col_after2" value="#FF7A00"></div>
+  <div class="row"><label>Weitere</label><input type="color" data-f="vgates" data-k="col_other" value="#FFFFFF"><input type="color" data-f="vgates" data-k="col_other2" value="#A8C8FF"></div>
+  <div class="row"><label>Liniendicke</label><input type="range" min="1" max="8" step="1" value="3" data-f="vgates" data-k="thick"><span class="v" data-show="thick"></span></div>
+  <div class="row"><label>Leuchten (Radius px)</label><input type="range" min="0" max="16" step="1" value="6" data-f="vgates" data-k="glow"><span class="v" data-show="glow"></span></div>
+  <div class="row"><label>Leuchten Stärke</label><input type="range" min="0" max="255" step="5" value="90" data-f="vgates" data-k="glow_alpha"><span class="v" data-show="glow_alpha"></span></div>
+  <div class="row"><label>Füllung nächstes Gate</label><input type="range" min="0" max="120" step="2" value="28" data-f="vgates" data-k="fill"><span class="v" data-show="fill"></span></div>
+  <div class="row"><label>Deckkraft weitere Gates</label><input type="range" min="40" max="255" step="5" value="170" data-f="vgates" data-k="alpha_other"><span class="v" data-show="alpha_other"></span></div>
+  <div class="row"><label>Bildrate</label><input type="range" min="10" max="50" step="5" data-f="vgates" data-k="fps"><span class="v" data-show="fps"></span></div>
+ </div>
+ <div class="card"><h3>Von der Webseite geänderte Werte</h3><div id="ovr" class="gl"></div>
+  <div class="gl">„Zurück“ = wieder den Wert aus der normalen Config-Datei verwenden. Alle Änderungen stehen auf der Gnd in /usrdata/fpv/web_aenderungen.log.</div></div>
+ <div class="card"><h3>Verbindung</h3><div id="diag" class="gl"></div></div>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let S=null, touched={}, lastAck="";
+const PRESETS=[["zufall","Zufall"],["oval","Oval"],["acht","Acht"],["dreieck","Dreieck"],["slalom","Slalom"],["huegel","Hügel"]];
+const FIELDS=[["gtemp","Gnd-Temperatur"],["stemp","Sky-Temperatur"],["srftemp","RF-Temp Sky"],["grftemp","RF-Temp Gnd"],["spwr","Sky-Sendeleistung"],["gpwr","Gnd-Sendeleistung"],
+["freq","Frequenz"],["bw","Bandbreite"],["rate","Videobitrate"],["delay","Latenz"],["dcur","Latenz aktuell"],["dmin","Latenz min"],["delaymax","Latenz max"],["sfreq","TX-Freq Sky"],["gfreq","TX-Freq Gnd"],
+["dist","Distanz (Funk)"],["svolt","Spannung Sky"],["gvolt","Spannung Gnd"],["mcs","MCS"],["ssnr","SNR Sky"],["gsnr","SNR Gnd"],["fps","Video-FPS"],["link","LINK"],["scpu2","Sky CPU2"],
+["mode","FC Flugmodus"],["fcvolt","FC Akku V"],["batpct","FC Akku %"],["fcamp","FC Strom"],["mah","FC mAh"],["alt","Höhe (GPS)"],["balt","Höhe (Baro)"],["vario","Steigen"],["sats","Satelliten"],
+["gspd","Geschwindigkeit"],["crs","Kurs"],["hdg","Richtung"],["roll","Querlage"],["pitch","Nicklage"],["lat","Breite"],["lon","Länge"],["lq","ELRS LQ"],["rssi","ELRS RSSI"],["fchz","Telemetrie Hz"]];
+const FLEN={stemp:7,gtemp:7,srftemp:8,grftemp:8,scpu2:8,spwr:9,gpwr:9,rate:9,delay:7,dcur:8,dmin:10,delaymax:10,freq:10,sfreq:10,gfreq:10,dist:8,svolt:9,gvolt:9,bw:9,mcs:6,ssnr:9,gsnr:9,fps:6,link:7,
+alt:7,balt:8,sats:6,gspd:10,crs:8,lat:14,lon:14,roll:5,pitch:5,hdg:8,vario:11,fcvolt:9,fcamp:8,mah:13,batpct:8,mode:4,lq:7,rssi:10,fchz:6};
+const FW=[12,15,22],FH=[21,29,40];
+
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2200)}
+/* ---------- Verbindung: WLAN (Seite vom C3) oder Bluetooth (Seite aus dem Internet, v2.5) ---------- */
+const BT_MODE=!(location.protocol=="http:"&&/^192\.168\.4\./.test(location.hostname));
+const BT_SVC="9f3c0001-8b1a-4c2e-9a77-5647a7e50001",BT_RXC="9f3c0002-8b1a-4c2e-9a77-5647a7e50001",BT_TXC="9f3c0003-8b1a-4c2e-9a77-5647a7e50001";
+const BT={dev:null,rx:null,ok:false,q:Promise.resolve(),wait:{},id:0,parts:[],pid:-1,busy:false,tries:0};
+function btSay(t,c){$("#conn").textContent=t;$("#conn").className="badge "+(c||"wa")}
+async function btConnect(){
+ if(!navigator.bluetooth){btSay("Bluetooth geht nur in Chrome (Android)","er");return}
+ if(BT.busy)return;BT.busy=true;
+ try{
+  if(!BT.dev){BT.dev=await navigator.bluetooth.requestDevice({filters:[{name:"VGATES"}],optionalServices:[BT_SVC]});
+   BT.dev.addEventListener("gattserverdisconnected",()=>{BT.ok=false;btSay("Bluetooth getrennt – verbinde neu …");setTimeout(btReconnect,1500)})}
+  btSay("verbinde Bluetooth …");
+  const srv=await BT.dev.gatt.connect(),svc=await srv.getPrimaryService(BT_SVC);
+  BT.rx=await svc.getCharacteristic(BT_RXC);const tx=await svc.getCharacteristic(BT_TXC);
+  tx.addEventListener("characteristicvaluechanged",btNotify);await tx.startNotifications();
+  BT.ok=true;BT.tries=0;$("#bt-btn").style.display="none";
+  await btLogin();
+ }catch(e){btSay("Bluetooth: "+(e.message||e),"er");$("#bt-btn").style.display=""}
+ BT.busy=false}
+async function btReconnect(){if(BT.ok||!BT.dev)return;if(++BT.tries>20){$("#bt-btn").style.display="";btSay("Bluetooth getrennt","er");return}
+ try{await btConnect()}catch(e){}if(!BT.ok)setTimeout(btReconnect,3000)}
+async function btLogin(){
+ let pw=null;try{pw=localStorage.getItem("vg_pw")}catch(e){}
+ for(let i=0;i<3;i++){
+  if(!pw)pw=prompt("Passwort für VGATES (wie das WLAN-Passwort):","");
+  if(pw===null)return;
+  const r=await btReq1("/api/auth?p="+encodeURIComponent(pw));
+  if(r.auth){try{localStorage.setItem("vg_pw",pw)}catch(e){}btSay("Bluetooth verbunden","ok");return}
+  toast("Passwort falsch");pw=null;try{localStorage.removeItem("vg_pw")}catch(e){}
+ }}
+function btNotify(ev){
+ const d=new Uint8Array(ev.target.value.buffer.slice(ev.target.value.byteOffset,ev.target.value.byteOffset+ev.target.value.byteLength));
+ if(d.length<2)return;const mid=d[0],fl=d[1];
+ if(fl&1){BT.parts=[];BT.pid=mid}else if(mid!=BT.pid){BT.parts=[];BT.pid=-1;return}
+ BT.parts.push(d.slice(2));
+ if(fl&2){let n=0;BT.parts.forEach(a=>n+=a.length);const all=new Uint8Array(n);let o=0;BT.parts.forEach(a=>{all.set(a,o);o+=a.length});
+  BT.parts=[];BT.pid=-1;const m=new TextDecoder().decode(all);const sp=m.indexOf(" ");
+  if(m[0]=="A"&&sp>1){const id=+m.slice(1,sp),w=BT.wait[id];if(w){delete BT.wait[id];let j;try{j=JSON.parse(m.slice(sp+1))}catch(e){j={ok:false}}w(j)}}}}
+async function btReq1(path,body){
+ if(!BT.ok)return{ok:false,offline:true};
+ const id=BT.id=(BT.id%250)+1;
+ const bytes=new TextEncoder().encode("R"+id+" "+path+(body!=null?"\n"+body:""));
+ const res=new Promise(ok=>{BT.wait[id]=ok;setTimeout(()=>{if(BT.wait[id]){delete BT.wait[id];ok({ok:false,timeout:true})}},6000)});
+ const mid=(id*7)%251;
+ for(let pos=0,first=1;pos<bytes.length||first;first=0){
+  const k=Math.min(180,bytes.length-pos),c=new Uint8Array(k+2);
+  c[0]=mid;c[1]=(first?1:0)|(pos+k>=bytes.length?2:0);c.set(bytes.subarray(pos,pos+k),2);
+  try{await BT.rx.writeValueWithResponse(c)}catch(e){delete BT.wait[id];return{ok:false}}
+  pos+=k;if(k==0)break}
+ return res}
+function btReq(path,body){const p=BT.q.then(()=>btReq1(path,body));BT.q=p.catch(()=>{});return p.catch(()=>({ok:false}))}
+if(BT_MODE){$("#bt-btn").style.display="";btSay("nicht verbunden");$("#bt-btn").onclick=btConnect;
+ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}
+function api(p){return BT_MODE?btReq(p):fetch(p).then(r=>r.json()).catch(()=>({ok:false}))}
+function apiPost(p,body){return BT_MODE?btReq(p,body):fetch(p,{method:"POST",headers:{"Content-Type":"text/plain"},body}).then(r=>r.json()).catch(()=>({ok:false}))}
+function setv(f,k,v){touched[f+"."+k]=Date.now();api(`/api/set?f=${f}&k=${encodeURIComponent(k)}&v=${encodeURIComponent(v)}`).then(r=>{if(!r.ok)toast("Fehler beim Senden")});
+ if(S&&S.gnd){(f=="vgates"?S.gnd.vgc:S.gnd.moc)[k]=String(v)}}
+function cfg(f,k){if(!S||!S.gnd)return undefined;const c=f=="vgates"?S.gnd.vgc:S.gnd.moc;return c?c[k]:undefined}
+function isWeb(f,k){if(!S||!S.gnd)return false;return((f=="vgates"?S.gnd.vgw:S.gnd.mow)||[]).includes(k)}
+function fmt(ms){if(!ms||ms<=0)return"–";const s=ms/1000;return Math.floor(s/60)+":"+(s%60).toFixed(1).padStart(4,"0")}
+
+/* ---------- Reiter ---------- */
+$$("nav button").forEach(b=>b.onclick=()=>{$$("nav button").forEach(x=>x.classList.toggle("on",x==b));$$("section").forEach(s=>s.classList.toggle("on",s.id=="s-"+b.dataset.t));
+ if(b.dataset.t=="edit")setTimeout(mapResize,30);if(b.dataset.t=="layout")setTimeout(drawLayout,30)});
+
+/* ---------- Stil-Vorlagen (v2.4) ---------- */
+const STILE={
+ "Modern":{gate_shape:"rund",corner:30,grad:1,glow:6,glow_alpha:90,fill:28,thick:3,alpha_other:170,col_next:"30FF50",col_next2:"00D8FF",col_after:"FFD020",col_after2:"FF7A00",col_other:"FFFFFF",col_other2:"A8C8FF"},
+ "Neon":{gate_shape:"rund",corner:15,grad:1,glow:10,glow_alpha:140,fill:0,thick:3,alpha_other:170,col_next:"FF2BD6",col_next2:"00E5FF",col_after:"FFB000",col_after2:"FF3D00",col_other:"C8C8FF",col_other2:"8080FF"},
+ "Ring":{gate_shape:"ring",corner:30,grad:1,glow:8,glow_alpha:110,fill:35,thick:3,alpha_other:170,col_next:"7CFF00",col_next2:"00FFC8",col_after:"FFE000",col_after2:"FF9000",col_other:"FFFFFF",col_other2:"B0D0FF"},
+ "Sunset":{gate_shape:"rund",corner:45,grad:1,glow:7,glow_alpha:110,fill:22,thick:3,alpha_other:170,col_next:"FFD000",col_next2:"FF3070",col_after:"9B5CFF",col_after2:"4DA3FF",col_other:"FFFFFF",col_other2:"FFC0E0"},
+ "Minimal":{gate_shape:"ecken",corner:30,grad:0,glow:4,glow_alpha:90,fill:0,thick:4,alpha_other:170,col_next:"30FF50",col_next2:"30FF50",col_after:"FFD020",col_after2:"FFD020",col_other:"FFFFFF",col_other2:"FFFFFF"},
+ "Klassisch":{gate_shape:"eckig",corner:0,grad:0,glow:0,glow_alpha:90,fill:0,thick:3,alpha_other:176,col_next:"30FF50",col_next2:"30FF50",col_after:"FFD020",col_after2:"FFD020",col_other:"FFFFFF",col_other2:"FFFFFF"}};
+async function setStil(n){const s=STILE[n];toast("Stil „"+n+"“ wird übertragen …");
+ for(const k in s){const el=$(`[data-f="vgates"][data-k="${k}"]`);if(el){touched["vgates."+k]=Date.now();el.value=el.type=="color"?"#"+s[k]:s[k]}
+  try{await api(`/api/set?f=vgates&k=${k}&v=${encodeURIComponent(s[k])}`)}catch(e){}}
+ showVals();toast("Stil „"+n+"“ gesetzt")}
+Object.keys(STILE).forEach(n=>{const b=document.createElement("button");b.className="b";b.textContent=n;b.onclick=()=>setStil(n);$("#stile").appendChild(b)});
+
+/* ---------- gebundene Bedienelemente ---------- */
+function bindAll(){
+ $$("[data-f][data-k]").forEach(el=>{
+  const f=el.dataset.f,k=el.dataset.k;
+  const send=()=>{let v;
+   if(el.type=="checkbox")v=el.checked?1:0;else if(el.type=="color")v=el.value.replace("#","").toUpperCase();else v=el.value;
+   setv(f,k,v);showVals()};
+  if(el.type=="range"){el.oninput=()=>{touched[f+"."+k]=Date.now();showVals(el)};el.onchange=send}else el.onchange=send;
+ });
+}
+function applyCfg(){
+ $$("[data-f][data-k]").forEach(el=>{
+  const f=el.dataset.f,k=el.dataset.k,v=cfg(f,k);
+  if(v===undefined)return;
+  if(document.activeElement==el||Date.now()-(touched[f+"."+k]||0)<4000)return;
+  if(el.type=="checkbox")el.checked=(v=="1");else if(el.type=="color")el.value="#"+(v.length==6?v:"FFFFFF");else el.value=v;
+ });
+ showVals();
+}
+function showVals(src){$$("[data-show]").forEach(s=>{const f=s.dataset.sf||"vgates";const el=$(`[data-f="${f}"][data-k="${s.dataset.show}"]`);if(el)s.textContent=el.value+(isWeb(f,s.dataset.show)?" •":"")})}
+
+/* Streckenauswahl */
+function fillCourses(){
+ const sel=$("#course-sel"),ld=$("#ed-load");const own=(S&&S.gnd&&S.gnd.courses)||[];
+ const cur=cfg("vgates","course")=="eigene"?"eigene:"+cfg("vgates","eigene"):cfg("vgates","course");
+ const opts=PRESETS.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join("")+own.map(n=>`<option value="eigene:${n}">Eigene: ${n}</option>`).join("");
+ if(sel._o!=opts){sel.innerHTML=opts;sel._o=opts}
+ if(document.activeElement!=sel&&Date.now()-(touched["course"]||0)>4000)sel.value=cur;
+ const lo='<option value="">– wählen –</option>'+own.map(n=>`<option>${n}</option>`).join("");if(ld._o!=lo){ld.innerHTML=lo;ld._o=lo}
+}
+$("#course-sel").onchange=e=>{touched["course"]=Date.now();const v=e.target.value;
+ if(v.startsWith("eigene:")){setv("vgates","eigene",v.slice(7));setTimeout(()=>setv("vgates","course","eigene"),250)}else setv("vgates","course",v)};
+$("#btn-new").onclick=()=>{api("/api/new");toast("Neue Strecke angefordert")};
+$$("[data-gs]").forEach(b=>b.onclick=()=>{const [w,h]=b.dataset.gs.split(",");setv("vgates","gate_w",w);setTimeout(()=>setv("vgates","gate_h",h),250);
+ $('[data-k="gate_w"]').value=w;$('[data-k="gate_h"]').value=h;showVals()});
+$("#calsw").onchange=e=>setv("vgates","mode",e.target.checked?"cal":"run");
+$("#simsw").onchange=e=>{touched["sim"]=Date.now();api("/api/cmd?c=sim&v="+(e.target.checked?1:0));toast("Simulation "+(e.target.checked?"an":"aus"))};
+const DIRN=["N","NO","O","SO","S","SW","W","NW"];
+function plShow(){const b=+$("#pl-b").value;$("#pl-bv").textContent=b+"° "+DIRN[Math.round(b/45)%8];drawMap()}
+$("#pl-b").oninput=()=>{touched["pl"]=Date.now();plShow()};
+$("#pl-m15").onclick=()=>{$("#pl-b").value=((+$("#pl-b").value)+345)%360;touched["pl"]=Date.now();plShow()};
+$("#pl-p15").onclick=()=>{$("#pl-b").value=((+$("#pl-b").value)+15)%360;touched["pl"]=Date.now();plShow()};
+$("#pl-go").onclick=()=>{const fc=S&&S.gnd&&S.gnd.fc,vg=S&&S.gnd&&S.gnd.vg;
+ if(!(vg&&vg.sim)&&(!fc||!fc.lat||fc.age_gps<0||fc.age_gps>5000||fc.sats<(+cfg("vgates","min_sats")||6))){toast("Kein GPS-Fix – Strecke kann nicht gesetzt werden");return}
+ api("/api/cmd?c=place&v="+$("#pl-b").value);toast("Strecke wird gesetzt …");setTimeout(fitMap,2500)};
+
+/* ---------- myosd-Felder ---------- */
+function curFields(){const v=cfg("myosd","fields");return v?v.split(",").map(s=>s.trim()).filter(Boolean):[]}
+function drawFields(){
+ if(Date.now()-(touched["myosd.fields"]||0)<4000&&$("#fields")._d)return;
+ const on=curFields(),all=[...on.map(k=>FIELDS.find(f=>f[0]==k)||[k,k]),...FIELDS.filter(f=>!on.includes(f[0]))];
+ const h=all.map(f=>{const i=on.indexOf(f[0]);return `<div class="fl"><label class="sw"><input type="checkbox" data-fld="${f[0]}" ${i>=0?"checked":""}><span></span></label><span>${f[1]} <span class="mu">${f[0]}</span></span>${i>=0?`<button class="b" data-up="${f[0]}">▲</button><button class="b" data-dn="${f[0]}">▼</button>`:""}</div>`}).join("");
+ const el=$("#fields");if(el._h==h)return;el._h=h;el._d=1;el.innerHTML=h;
+ el.querySelectorAll("[data-fld]").forEach(c=>c.onchange=()=>{let f=curFields();const k=c.dataset.fld;if(c.checked){if(!f.includes(k))f.push(k)}else f=f.filter(x=>x!=k);saveFields(f)});
+ el.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{const f=curFields(),i=f.indexOf(b.dataset.up);if(i>0){[f[i-1],f[i]]=[f[i],f[i-1]];saveFields(f)}});
+ el.querySelectorAll("[data-dn]").forEach(b=>b.onclick=()=>{const f=curFields(),i=f.indexOf(b.dataset.dn);if(i>=0&&i<f.length-1){[f[i+1],f[i]]=[f[i],f[i+1]];saveFields(f)}});
+}
+function saveFields(f){setv("myosd","fields",f.join(","));$("#fields")._h="";touched["myosd.fields"]=0;drawFields();drawLayout()}
+
+/* ---------- Layout-Vorschau ---------- */
+const lay=$("#lay"),lx=lay.getContext("2d");let ldrag=null;
+function osdBox(){const fs=curFields(),sz=Math.min(3,Math.max(1,+cfg("myosd","size")||2))-1,cw=FW[sz],ch=FH[sz],lab=cfg("myosd","labels")!="0",col=cfg("myosd","layout")=="column";
+ const len=fs.map(k=>(FLEN[k]||8)-(lab?0:3));const padx=(cw&~1)/2,pady=ch>>3;
+ let w,h;if(!fs.length){w=h=0}else if(col){w=Math.max(...len)*cw+2*padx;h=fs.length*ch+2*pady}else{w=(len.reduce((a,b)=>a+b,0)+fs.length-1)*cw+2*padx;h=ch+2*pady}
+ return{x:+cfg("myosd","x")||0,y:+cfg("myosd","y")||0,w,h,on:cfg("myosd","enable")!="0"}}
+function hudBox(){const s=Math.min(3,Math.max(1,+cfg("vgates","hud_size")||1))-1;return{x:+cfg("vgates","hud_x")||0,y:+cfg("vgates","hud_y")||0,w:36*FW[s],h:2*FH[s],on:cfg("vgates","hud")!="0"}}
+function drawLayout(){
+ const W=lay.clientWidth||300;lay.width=W*devicePixelRatio;lay.height=W*9/16*devicePixelRatio;lay.style.height=W*9/16+"px";
+ const k=lay.width/1280;lx.setTransform(k,0,0,k,0,0);lx.fillStyle="#2b3540";lx.fillRect(0,0,1280,720);
+ lx.fillStyle="#3c4650";for(let x=0;x<1280;x+=80)lx.fillRect(x,0,1,720);for(let y=0;y<720;y+=80)lx.fillRect(0,y,1280,1);
+ const mt=+cfg("vgates","m_top")||0,mb=+cfg("vgates","m_bottom")||0,ml=+cfg("vgates","m_left")||0,mr=+cfg("vgates","m_right")||0;
+ lx.fillStyle="rgba(150,150,150,.28)";lx.fillRect(0,0,1280,mt);lx.fillRect(0,720-mb,1280,mb);lx.fillRect(0,mt,ml,720-mt-mb);lx.fillRect(1280-mr,mt,mr,720-mt-mb);
+ lx.strokeStyle="#30d15888";lx.lineWidth=3;lx.strokeRect(560,300,160,100);lx.strokeRect(780,250,70,45);
+ const o=osdBox(),h=hudBox();
+ lx.lineWidth=4;lx.font="28px sans-serif";
+ if(o.w){lx.fillStyle=o.on?"rgba(48,209,88,.35)":"rgba(120,120,120,.3)";lx.fillRect(o.x,o.y,o.w,o.h);lx.strokeStyle="#30d158";lx.strokeRect(o.x,o.y,o.w,o.h);lx.fillStyle="#fff";lx.fillText("Werte",o.x+8,o.y+30)}
+ lx.fillStyle=h.on?"rgba(255,214,10,.35)":"rgba(120,120,120,.3)";lx.fillRect(h.x,h.y,h.w,h.h);lx.strokeStyle="#ffd60a";lx.strokeRect(h.x,h.y,h.w,h.h);lx.fillStyle="#fff";lx.fillText("Runde 0:00.0  G1/8  BEST",h.x+8,h.y+30);
+}
+function lpos(e){const r=lay.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1280,y:(e.clientY-r.top)/r.height*720}}
+lay.onpointerdown=e=>{const p=lpos(e),o=osdBox(),h=hudBox();
+ const hit=(b)=>p.x>=b.x&&p.x<=b.x+Math.max(b.w,40)&&p.y>=b.y&&p.y<=b.y+Math.max(b.h,30);
+ if(hit(h))ldrag={t:"hud",dx:p.x-h.x,dy:p.y-h.y};else if(hit(o))ldrag={t:"osd",dx:p.x-o.x,dy:p.y-o.y};else return;lay.setPointerCapture(e.pointerId)};
+lay.onpointermove=e=>{if(!ldrag)return;const p=lpos(e);let x=Math.round((p.x-ldrag.dx)/5)*5,y=Math.round((p.y-ldrag.dy)/5)*5;x=Math.max(0,Math.min(1260,x));y=Math.max(0,Math.min(700,y));
+ if(ldrag.t=="hud"){S.gnd.vgc.hud_x=String(x);S.gnd.vgc.hud_y=String(y);touched["vgates.hud_x"]=touched["vgates.hud_y"]=Date.now()}else{S.gnd.moc.x=String(x);S.gnd.moc.y=String(y);touched["myosd.x"]=touched["myosd.y"]=Date.now()}
+ ldrag.x=x;ldrag.y=y;drawLayout()};
+lay.onpointerup=()=>{if(!ldrag)return;const d=ldrag;ldrag=null;if(d.x!==undefined){if(d.t=="hud"){setv("vgates","hud_x",d.x);setTimeout(()=>setv("vgates","hud_y",d.y),200)}else{setv("myosd","x",d.x);setTimeout(()=>setv("myosd","y",d.y),200)}}};
+
+/* ---------- Karte / Streckeneditor ---------- */
+const cv=$("#map"),cx=cv.getContext("2d");
+let M={lat:49.7,lon:8.6,z:16,init:false},ED=[],sel=-1,tiles={},mdrag=null,pts=new Map();
+const TS={sat:(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,osm:(z,x,y)=>`https://tile.openstreetmap.org/${z}/${x}/${y}.png`};
+function wpx(lat,lon,z){const n=256*Math.pow(2,z),s=Math.sin(lat*Math.PI/180);return{x:(lon+180)/360*n,y:(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n}}
+function wll(x,y,z){const n=256*Math.pow(2,z),lon=x/n*360-180,m=Math.PI-2*Math.PI*y/n;return{lat:180/Math.PI*Math.atan(0.5*(Math.exp(m)-Math.exp(-m))),lon}}
+function toScr(lat,lon){const c=wpx(M.lat,M.lon,M.z),p=wpx(lat,lon,M.z);return{x:p.x-c.x+cv.width/2,y:p.y-c.y+cv.height/2}}
+function toLL(x,y){const c=wpx(M.lat,M.lon,M.z);return wll(c.x+x-cv.width/2,c.y+y-cv.height/2,M.z)}
+function mpp(){return 156543.03*Math.cos(M.lat*Math.PI/180)/Math.pow(2,M.z)}   /* Meter je Geraete-Pixel (v2.2 korrigiert) */
+function dist(a,b){const R=6371000,dl=(b[0]-a[0])*Math.PI/180,dn=(b[1]-a[1])*Math.PI/180*Math.cos(a[0]*Math.PI/180);return R*Math.hypot(dl,dn)}
+function brg(a,b){const dy=(b[0]-a[0]),dx=(b[1]-a[1])*Math.cos(a[0]*Math.PI/180);return(Math.atan2(dx,dy)*180/Math.PI+360)%360}
+function edDir(i){const g=ED[i];if(g.d>=0)return g.d;const n=ED.length;if(n<2)return 0;const a=ED[(i+n-1)%n],b=ED[(i+1)%n];return brg([a.lat,a.lon],[b.lat,b.lon])}
+function mapResize(){const r=cv.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;drawMap()}
+window.addEventListener("resize",()=>{mapResize();drawLayout()});
+function tileImg(src){if(tiles[src])return tiles[src];const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{im._ok=1;drawMap()};im.onerror=()=>{im._bad=1};im.src=src;tiles[src]=im;return im}
+function drawMap(){
+ const W=cv.width,H=cv.height,dpr=devicePixelRatio;if(!W)return;cx.setTransform(1,0,0,1,0,0);cx.fillStyle="#0d1013";cx.fillRect(0,0,W,H);
+ const mode=$("#tiles").value;
+ if(mode!="none"){const zi=Math.max(1,Math.min(19,Math.floor(M.z))),sc=Math.pow(2,M.z-zi),c=wpx(M.lat,M.lon,zi),ts=256*sc;
+  const x0=Math.floor((c.x-W/2/sc)/256),x1=Math.floor((c.x+W/2/sc)/256),y0=Math.floor((c.y-H/2/sc)/256),y1=Math.floor((c.y+H/2/sc)/256);
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){if(ty<0||ty>=Math.pow(2,zi))continue;const im=tileImg(TS[mode](zi,((tx%(1<<zi))+(1<<zi))%(1<<zi),ty));
+   if(im._ok)cx.drawImage(im,(tx*256-c.x)*sc+W/2,(ty*256-c.y)*sc+H/2,ts+1,ts+1)}}
+ // Raster 50 m
+ const m=mpp(),step=m*dpr<1.5?50:m*dpr<4?100:200,spx=step/m;cx.strokeStyle="rgba(255,255,255,.09)";cx.lineWidth=1;
+ const c0=toScr(M.lat,M.lon);for(let x=c0.x%spx;x<W;x+=spx){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke()}for(let y=c0.y%spx;y<H;y+=spx){cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
+ cx.fillStyle="#fff";cx.font=12*dpr+"px sans-serif";cx.fillText(step+" m",8*dpr,H-10*dpr);cx.fillRect(8*dpr,H-26*dpr,spx,3*dpr);
+ const vg=S&&S.gnd&&S.gnd.vg;
+ // Home + Sektor
+ if(vg&&vg.home){const h=toScr(vg.home[0],vg.home[1]);
+  if(vg.bearing!==undefined&&vg.course&&!PRESETS.every(p=>p[0]!=vg.course)){const sec=(+cfg("vgates","sector")||75)*Math.PI/180,b=vg.bearing*Math.PI/180,L=(+cfg("vgates","rmax")||500)/m;
+   cx.strokeStyle="rgba(255,214,10,.5)";cx.setLineDash([8,8]);cx.beginPath();cx.moveTo(h.x,h.y);cx.lineTo(h.x+Math.sin(b-sec)*L,h.y-Math.cos(b-sec)*L);cx.moveTo(h.x,h.y);cx.lineTo(h.x+Math.sin(b+sec)*L,h.y-Math.cos(b+sec)*L);cx.stroke();cx.setLineDash([])}
+  cx.fillStyle="#ff453a";cx.beginPath();cx.arc(h.x,h.y,7*dpr,0,7);cx.fill();cx.fillStyle="#fff";cx.fillText("Start",h.x+10*dpr,h.y+4*dpr)}
+ // aktive Strecke (grau)
+ if(vg&&vg.gates&&vg.gates.length){cx.strokeStyle="rgba(200,200,200,.6)";cx.lineWidth=2*dpr;cx.setLineDash([6,6]);cx.beginPath();
+  vg.gates.forEach((g,i)=>{const p=toScr(g[0],g[1]);i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y)});const p0=toScr(vg.gates[0][0],vg.gates[0][1]);cx.lineTo(p0.x,p0.y);cx.stroke();cx.setLineDash([]);
+  vg.gates.forEach((g,i)=>{const p=toScr(g[0],g[1]);gateMark(p,g[3],i==vg.next?"#30d158":"#aaa",String(i+1),1)})}
+ // Editor
+ if(ED.length){cx.strokeStyle="#0a84ff";cx.lineWidth=3*dpr;cx.beginPath();ED.forEach((g,i)=>{const p=toScr(g.lat,g.lon);i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y)});
+  if(ED.length>2){const p=toScr(ED[0].lat,ED[0].lon);cx.lineTo(p.x,p.y)}cx.stroke();
+  ED.forEach((g,i)=>{const p=toScr(g.lat,g.lon);gateMark(p,edDir(i),i==sel?"#ffd60a":"#0a84ff",(i==0?"S ":"")+(i+1)+" · "+Math.round(g.h)+"m",0)})}
+ // Vorschau "Strecke jetzt setzen": Startrichtung, Sektor, Mindestabstand, Max.-Radius (orange)
+ const fcp=S&&S.gnd&&S.gnd.fc;
+ if($("#s-edit").classList.contains("on")&&fcp&&fcp.lat&&fcp.age_gps>=0&&fcp.age_gps<5000){
+  const o=toScr(fcp.lat,fcp.lon),b=(+$("#pl-b").value)*Math.PI/180,sec=(+cfg("vgates","sector")||75)*Math.PI/180;
+  const rmax=(+cfg("vgates","rmax")||500)/m,ymin=(+cfg("vgates","ymin")||80)/m;
+  cx.strokeStyle="rgba(255,159,10,.9)";cx.lineWidth=2*dpr;cx.setLineDash([10,6]);cx.beginPath();
+  cx.moveTo(o.x,o.y);cx.lineTo(o.x+Math.sin(b-sec)*rmax,o.y-Math.cos(b-sec)*rmax);cx.moveTo(o.x,o.y);cx.lineTo(o.x+Math.sin(b+sec)*rmax,o.y-Math.cos(b+sec)*rmax);
+  cx.moveTo(o.x+Math.sin(b-sec)*rmax,o.y-Math.cos(b-sec)*rmax);cx.arc(o.x,o.y,rmax,b-sec-Math.PI/2,b+sec-Math.PI/2);cx.stroke();
+  const px=Math.cos(b),py=Math.sin(b),fx=Math.sin(b),fy=-Math.cos(b),q=ymin;cx.beginPath();cx.moveTo(o.x+fx*q-px*q*.8,o.y+fy*q-py*q*.8);cx.lineTo(o.x+fx*q+px*q*.8,o.y+fy*q+py*q*.8);cx.stroke();cx.setLineDash([]);
+  cx.lineWidth=4*dpr;cx.beginPath();cx.moveTo(o.x,o.y);cx.lineTo(o.x+fx*60*dpr,o.y+fy*60*dpr);cx.stroke();
+  cx.beginPath();cx.moveTo(o.x+fx*60*dpr,o.y+fy*60*dpr);cx.lineTo(o.x+fx*46*dpr+px*8*dpr,o.y+fy*46*dpr+py*8*dpr);cx.lineTo(o.x+fx*46*dpr-px*8*dpr,o.y+fy*46*dpr-py*8*dpr);cx.closePath();cx.fillStyle="rgba(255,159,10,.95)";cx.fill()}
+ // Flieger
+ const fc=S&&S.gnd&&S.gnd.fc;if(fc&&fc.lat&&fc.age_gps>=0&&fc.age_gps<5000){const p=toScr(fc.lat,fc.lon);cx.fillStyle="#0af";cx.beginPath();cx.arc(p.x,p.y,6*dpr,0,7);cx.fill();cx.strokeStyle="#fff";cx.lineWidth=2*dpr;cx.stroke()}
+}
+function gateMark(p,dir,col,label,thin){const dpr=devicePixelRatio,w=(thin?7:11)*dpr,a=dir*Math.PI/180,px=Math.cos(a),py=Math.sin(a);
+ cx.strokeStyle=col;cx.lineWidth=(thin?3:5)*dpr;cx.beginPath();cx.moveTo(p.x-px*w,p.y-py*w);cx.lineTo(p.x+px*w,p.y+py*w);cx.stroke();
+ const ax=Math.sin(a),ay=-Math.cos(a);cx.lineWidth=2*dpr;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x+ax*w*1.5,p.y+ay*w*1.5);cx.stroke();
+ cx.fillStyle=col;cx.font=(thin?11:13)*dpr+"px sans-serif";cx.fillText(label,p.x+12*dpr,p.y-8*dpr)}
+function evPos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*devicePixelRatio,y:(e.clientY-r.top)*devicePixelRatio}}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const p=evPos(e);pts.set(e.pointerId,p);
+ if(pts.size==2){const a=[...pts.values()];mdrag={pinch:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),z0:M.z};return}
+ let hit=-1;ED.forEach((g,i)=>{const s=toScr(g.lat,g.lon);if(Math.hypot(s.x-p.x,s.y-p.y)<22*devicePixelRatio)hit=i});
+ mdrag={x:p.x,y:p.y,moved:false,gate:hit,c:{lat:M.lat,lon:M.lon}}};
+cv.onpointermove=e=>{if(!mdrag||!pts.has(e.pointerId))return;const p=evPos(e);pts.set(e.pointerId,p);
+ if(mdrag.pinch&&pts.size==2){const a=[...pts.values()];M.z=Math.max(3,Math.min(20,mdrag.z0+Math.log2(Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/mdrag.pinch)));drawMap();return}
+ if(mdrag.pinch)return;
+ if(Math.hypot(p.x-mdrag.x,p.y-mdrag.y)>8*devicePixelRatio)mdrag.moved=true;if(!mdrag.moved)return;
+ if(mdrag.gate>=0){const ll=toLL(p.x,p.y);ED[mdrag.gate].lat=ll.lat;ED[mdrag.gate].lon=ll.lon;sel=mdrag.gate;selShow()}
+ else{const c=wpx(mdrag.c.lat,mdrag.c.lon,M.z),ll=wll(c.x-(p.x-mdrag.x),c.y-(p.y-mdrag.y),M.z);M.lat=ll.lat;M.lon=ll.lon}drawMap()};
+cv.onpointerup=e=>{pts.delete(e.pointerId);if(!mdrag)return;if(mdrag.pinch){if(pts.size==0)mdrag=null;return}
+ if(!mdrag.moved){if(mdrag.gate>=0){sel=mdrag.gate}else{const ll=toLL(mdrag.x,mdrag.y);addGate(ll.lat,ll.lon)}selShow();drawMap()}mdrag=null};
+cv.onwheel=e=>{e.preventDefault();M.z=Math.max(3,Math.min(20,M.z-e.deltaY/300));drawMap()};
+function addGate(lat,lon){const h=ED.length?ED[ED.length-1].h:Math.max(30,+cfg("vgates","hmin")||30);ED.push({lat,lon,h,d:-1});sel=ED.length-1;edInfo()}
+function edInfo(){let L=0;for(let i=0;i<ED.length&&ED.length>1;i++){const a=ED[i],b=ED[(i+1)%ED.length];if(i<ED.length-1||ED.length>2)L+=dist([a.lat,a.lon],[b.lat,b.lon])}
+ let maxd=0;const vg=S&&S.gnd&&S.gnd.vg;if(vg&&vg.home)ED.forEach(g=>maxd=Math.max(maxd,dist(vg.home,[g.lat,g.lon])));
+ $("#ed-info").textContent=`${ED.length} Gates · Runde ca. ${Math.round(L)} m`+(maxd?` · max. ${Math.round(maxd)} m vom Start`:"")+(ED.length>16?" · max. 16 Gates!":"")}
+function selShow(){const c=$("#sel-card");if(sel<0||sel>=ED.length){c.style.display="none";return}c.style.display="block";const g=ED[sel];
+ $("#sel-title").textContent="Gate "+(sel+1)+(sel==0?" (Start/Ziel)":"");$("#sel-h").value=g.h;$("#sel-hv").textContent=Math.round(g.h)+" m";
+ $("#sel-auto").checked=g.d<0;$("#sel-d").value=Math.round(edDir(sel));$("#sel-d").disabled=g.d<0;$("#sel-dv").textContent=Math.round(edDir(sel))+"°";edInfo()}
+$("#sel-h").oninput=e=>{ED[sel].h=+e.target.value;selShow();drawMap()};
+$("#sel-auto").onchange=e=>{ED[sel].d=e.target.checked?-1:Math.round(edDir(sel));selShow();drawMap()};
+$("#sel-d").oninput=e=>{ED[sel].d=+e.target.value;selShow();drawMap()};
+$("#sel-prev").onclick=()=>{if(sel>0){[ED[sel-1],ED[sel]]=[ED[sel],ED[sel-1]];sel--;selShow();drawMap()}};
+$("#sel-next").onclick=()=>{if(sel<ED.length-1){[ED[sel+1],ED[sel]]=[ED[sel],ED[sel+1]];sel++;selShow();drawMap()}};
+$("#sel-rm").onclick=()=>{ED.splice(sel,1);sel=-1;selShow();edInfo();drawMap()};
+$("#tiles").onchange=()=>{try{localStorage.vgTiles=$("#tiles").value}catch(e){}drawMap()};
+try{if(localStorage.vgTiles)$("#tiles").value=localStorage.vgTiles}catch(e){}
+$("#m-zin").onclick=()=>{M.z=Math.min(20,M.z+1);drawMap()};$("#m-zout").onclick=()=>{M.z=Math.max(3,M.z-1);drawMap()};
+$("#m-plane").onclick=()=>{const fc=S&&S.gnd&&S.gnd.fc;if(fc&&fc.lat){M.lat=fc.lat;M.lon=fc.lon;M.z=Math.max(M.z,17);drawMap()}else toast("Keine Flieger-Position")};
+$("#m-fit").onclick=fitMap;
+function fitMap(){let P=ED.map(g=>[g.lat,g.lon]);const vg=S&&S.gnd&&S.gnd.vg;if(!P.length&&vg&&vg.gates)P=vg.gates.map(g=>[g[0],g[1]]);if(vg&&vg.home)P.push(vg.home);
+ const fcq=S&&S.gnd&&S.gnd.fc;if((!vg||!vg.gates||!vg.gates.length)&&!ED.length&&fcq&&fcq.lat){/* noch keine Strecke: Vorschau-Bereich zeigen */const r=(+cfg("vgates","rmax")||500)/111320;P=[[fcq.lat-r,fcq.lon-r/Math.cos(fcq.lat*Math.PI/180)],[fcq.lat+r,fcq.lon+r/Math.cos(fcq.lat*Math.PI/180)]]}
+ if(!P.length){toast("Nichts zum Anzeigen");return}const la=P.map(p=>p[0]),lo=P.map(p=>p[1]);M.lat=(Math.min(...la)+Math.max(...la))/2;M.lon=(Math.min(...lo)+Math.max(...lo))/2;
+ const a=wpx(Math.max(...la),Math.min(...lo),0),b=wpx(Math.min(...la),Math.max(...lo),0);const sx=(cv.width*0.8)/Math.max(1e-9,b.x-a.x),sy=(cv.height*0.8)/Math.max(1e-9,b.y-a.y);
+ M.z=Math.max(3,Math.min(19,Math.log2(Math.min(sx,sy))));drawMap()}
+$("#ed-here").onclick=()=>{const fc=S&&S.gnd&&S.gnd.fc;if(!fc||!fc.lat||fc.age_gps<0||fc.age_gps>5000){toast("Keine aktuelle Flieger-Position");return}addGate(fc.lat,fc.lon);selShow();drawMap()};
+$("#ed-cur").onclick=()=>{const vg=S&&S.gnd&&S.gnd.vg;if(!vg||!vg.gates){toast("Keine aktive Strecke");return}ED=vg.gates.map(g=>({lat:g[0],lon:g[1],h:g[2],d:-1}));sel=-1;selShow();edInfo();fitMap()};
+$("#ed-clear").onclick=()=>{if(ED.length&&!confirm("Editor leeren? (Gespeicherte Strecken bleiben erhalten)"))return;ED=[];sel=-1;selShow();edInfo();drawMap()};
+$("#ed-load").onchange=e=>{const n=e.target.value;if(!n)return;api("/api/courseget?n="+encodeURIComponent(n));let tries=0;
+ const poll=()=>api("/api/coursedata").then(r=>{if(r.ready&&r.name==n){ED=r.lines.split("|").map(l=>l.trim().split(/\s+/).map(Number)).filter(a=>a.length==4&&!isNaN(a[0])).map(a=>({lat:a[0],lon:a[1],h:a[2],d:a[3]}));
+  $("#ed-name").value=n;sel=-1;selShow();edInfo();fitMap();toast("Strecke "+n+" geladen")}else if(++tries<20)setTimeout(poll,300);else toast("Keine Antwort von der Gnd")});setTimeout(poll,300);e.target.value=""};
+function edName(){const n=$("#ed-name").value.trim().replace(/\s+/g,"_");if(!/^[A-Za-z0-9_-]{1,24}$/.test(n)){toast("Name: nur Buchstaben, Ziffern, _ und -");return null}return n}
+$("#ed-save").onclick=()=>{const n=edName();if(!n)return;if(ED.length<2){toast("Mindestens 2 Gates");return}if(ED.length>16){toast("Höchstens 16 Gates");return}
+ const own=(S&&S.gnd&&S.gnd.courses)||[];if(own.includes(n)&&!confirm("Strecke "+n+" überschreiben? Die alte Fassung bleibt als Sicherung auf der Gnd."))return;
+ const body=n+"\n"+ED.map(g=>`${g.lat.toFixed(7)} ${g.lon.toFixed(7)} ${g.h.toFixed(1)} ${g.d<0?-1:g.d.toFixed(1)}`).join("\n")+"\n";
+ apiPost("/api/course",body).then(r=>toast(r.ok?"Gesendet – Antwort siehe Kopfzeile":"Fehler"))};
+$("#ed-fly").onclick=()=>{const n=edName();if(!n)return;const own=(S&&S.gnd&&S.gnd.courses)||[];if(!own.includes(n)){toast("Erst speichern");return}
+ setv("vgates","eigene",n);setTimeout(()=>setv("vgates","course","eigene"),250);toast("Strecke "+n+" aktiv")};
+
+/* ---------- Status ---------- */
+function update(){
+ if(BT_MODE&&!BT.ok)return;
+ api("/api/status").then(r=>{
+  if(BT_MODE&&r.auth===false)return;
+  if(r.ok===false&&!r.c3){$("#conn").textContent=BT_MODE?"Bluetooth: keine Antwort":"keine Verbindung zum C3";$("#conn").className="badge er";return}
+  S=r;const g=r.gnd;
+  if(!g||r.age<0||r.age>6000){$("#conn").textContent=g?"Gnd antwortet nicht":"warte auf Gnd (Rückkanal?)";$("#conn").className="badge wa"}else{$("#conn").textContent=BT_MODE?"verbunden (Bluetooth)":"verbunden";$("#conn").className="badge ok"}
+  $("#diag").innerHTML=`C3 läuft seit ${r.c3.up}s · ESP-NOW-Pakete ${r.c3.pkts} (Fehler ${r.c3.bad}) · Gnd-Nachrichten ${r.c3.gmsg} (Fehler ${r.c3.gbad}) · Status-Alter ${r.age} ms · WLAN-Geräte ${r.c3.clients} · Bluetooth ${r.c3.ble?"verbunden":"–"} · C3 ${r.c3.ver||"<2.5"}`;
+  if(!g)return;
+  const vg=g.vg,fc=g.fc;
+  if(!M.init&&fc&&fc.lat){M.lat=fc.lat;M.lon=fc.lon;M.init=true}
+  $("#st").textContent=vg?(vg.enable?vg.state:"AUS")+(vg.sim?" (SIM)":"")+(vg.mode=="cal"?" · KAL":""):"vgates läuft nicht";$("#st").className="badge "+(vg&&vg.enable?"ok":"mu");
+  $("#gps").textContent=fc&&fc.age_gps>=0&&fc.age_gps<5000?`GPS ${fc.sats} Sat · ${fc.hz} Hz`:"GPS –";$("#gps").className="badge "+(fc&&fc.sats>=6&&fc.age_gps>=0&&fc.age_gps<5000?"ok":"wa");
+  $("#bat").textContent=fc&&fc.volt?`Akku ${fc.volt.toFixed(1)} V ${fc.pct}%`:"Akku –";
+  if(vg){$("#g-state").textContent=vg.enable?vg.state:"AUS";$("#g-lap").textContent=vg.lap||"–";$("#g-run").textContent=fmt(vg.run_ms);$("#g-best").textContent=fmt(vg.best_ms);
+   $("#g-last").textContent=fmt(vg.last_ms)+(vg.missed?" (verpasst)":"");$("#g-gate").textContent=vg.gates?(vg.next+1)+"/"+vg.gates.length:"–";
+   $("#g-msg").textContent=(vg.course?"Strecke: "+vg.course+(vg.seed?" #"+vg.seed:""):"")+(vg.msg?" · "+vg.msg:"");$("#calsw").checked=vg.mode=="cal";
+   if(Date.now()-(touched["sim"]||0)>4000)$("#simsw").checked=!!vg.sim;
+   if(vg.place_bearing!==undefined&&Date.now()-(touched["pl"]||0)>60000&&!$("#pl-b")._init){$("#pl-b").value=vg.place_bearing;$("#pl-b")._init=1;plShow()}}
+  if(g.ack&&g.ack!=lastAck){if(lastAck)toast(g.ack);lastAck=g.ack}
+  applyCfg();fillCourses();drawFields();
+  if($("#s-layout").classList.contains("on")&&!ldrag)drawLayout();
+  if($("#s-edit").classList.contains("on")&&!mdrag)drawMap();
+  // Runden
+  const rows=(g.laps||[]).slice().reverse().map(l=>{const p=l.split(";");return`<tr><td>${p[0]}${p[1]&&p[1]!="0"?" #"+p[1]:""}</td><td>${(p[2]||"").replace("runde=","")}</td><td>${fmt(parseFloat(p[3])*1000)}</td><td class="mu">${(p[4]||"").includes("=0")?"":"verpasst"}</td></tr>`}).join("");
+  if($("#laps")._h!=rows){$("#laps").innerHTML=rows||'<tr><td colspan="4" class="mu">noch keine Runden</td></tr>';$("#laps")._h=rows}
+  // Overrides
+  const ov=[...(g.vgw||[]).map(k=>["vgates",k,g.vgc[k]]),...(g.mow||[]).map(k=>["myosd",k,g.moc[k]])];
+  const oh=ov.map(o=>`<div class="fl"><span>${o[0]}: <b>${o[1]}</b> = ${o[2]}</span><button class="b" data-rf="${o[0]}" data-rk="${o[1]}">Zurück</button></div>`).join("")||"keine";
+  if($("#ovr")._h!=oh){$("#ovr").innerHTML=oh;$("#ovr")._h=oh;$$("#ovr [data-rf]").forEach(b=>b.onclick=()=>{api(`/api/del?f=${b.dataset.rf}&k=${b.dataset.rk}`);touched[b.dataset.rf+"."+b.dataset.rk]=0})}
+ });
+}
+bindAll();update();setInterval(update,BT_MODE?1500:1000);
+</script>
+</body></html>
