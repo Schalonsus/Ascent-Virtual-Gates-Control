@@ -82,8 +82,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px;borde
   <div class="btns"><button class="b" data-gs="15,9">Klein 15×9</button><button class="b" data-gs="20,12">Normal 20×12</button><button class="b" data-gs="30,18">Groß 30×18</button></div>
   <div class="row"><label>Breite m</label><input type="range" min="8" max="50" step="1" data-f="vgates" data-k="gate_w"><span class="v" data-show="gate_w"></span></div>
   <div class="row"><label>Höhe m</label><input type="range" min="5" max="30" step="1" data-f="vgates" data-k="gate_h"><span class="v" data-show="gate_h"></span></div>
-  <div class="row"><label>Niedrigstes Gate m</label><input type="range" min="10" max="80" step="5" data-f="vgates" data-k="hmin"><span class="v" data-show="hmin"></span></div>
-  <div class="row"><label>Höchstes Gate m</label><input type="range" min="30" max="120" step="5" data-f="vgates" data-k="hmax"><span class="v" data-show="hmax"></span></div>
+  <div class="row"><label>Niedrigstes Gate m</label><input type="range" min="10" max="3000" step="5" data-f="vgates" data-k="hmin"><span class="v" data-show="hmin"></span></div>
+  <div class="row"><label>Höchstes Gate m</label><input type="range" min="30" max="5000" step="5" data-f="vgates" data-k="hmax"><span class="v" data-show="hmax"></span></div>
   <div class="row"><label>Kalibrier-Modus (Horizont)</label><label class="sw"><input type="checkbox" id="calsw"><span></span></label></div>
   <div class="row"><label>Simulation (virtueller Flieger fliegt die Strecke)</label><label class="sw"><input type="checkbox" id="simsw"><span></span></label></div>
  </div>
@@ -106,7 +106,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px;borde
   <div class="btns"><button class="b" id="pl-m15">−15°</button><button class="b" id="pl-p15">+15°</button><button class="b p" id="pl-go">Strecke hier setzen</button></div>
  </div>
  <div class="card" id="sel-card" style="display:none"><h3 id="sel-title">Gate</h3>
-  <div class="row"><label>Höhe über Start m</label><input type="range" min="10" max="150" step="1" id="sel-h"><span class="v" id="sel-hv"></span></div>
+  <div class="row"><label>Höhe über Start m</label><input type="range" min="10" max="5000" step="1" id="sel-h"><span class="v" id="sel-hv"></span></div>
   <div class="row"><label>Richtung automatisch</label><label class="sw"><input type="checkbox" id="sel-auto"><span></span></label></div>
   <div class="row"><label>Richtung °</label><input type="range" min="0" max="359" step="1" id="sel-d"><span class="v" id="sel-dv"></span></div>
   <div class="btns"><button class="b" id="sel-prev">◀ früher</button><button class="b" id="sel-next">später ▶</button><button class="b d" id="sel-rm">Gate entfernen</button></div>
@@ -172,8 +172,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px;borde
 <section id="s-adv">
  <div class="card"><h3>Start-Erkennung &amp; Bereich</h3>
   <div class="row"><label>Sektor ± Grad vor dir</label><input type="range" min="20" max="90" step="5" data-f="vgates" data-k="sector"><span class="v" data-show="sector"></span></div>
-  <div class="row"><label>Mindestabstand vor Startlinie m</label><input type="range" min="30" max="300" step="10" data-f="vgates" data-k="ymin"><span class="v" data-show="ymin"></span></div>
-  <div class="row"><label>Max. Entfernung m</label><input type="range" min="200" max="1500" step="50" data-f="vgates" data-k="rmax"><span class="v" data-show="rmax"></span></div>
+  <div class="row"><label>Mindestabstand vor Startlinie m</label><input type="range" min="30" max="10000" step="10" data-f="vgates" data-k="ymin"><span class="v" data-show="ymin"></span></div>
+  <div class="row"><label>Max. Entfernung m</label><input type="range" min="200" max="15000" step="50" data-f="vgates" data-k="rmax"><span class="v" data-show="rmax"></span></div>
   <div class="row"><label>Start ab km/h</label><input type="number" data-f="vgates" data-k="launch_kmh" min="10" max="80"></div>
   <div class="row"><label>Startrichtung nach m</label><input type="number" data-f="vgates" data-k="launch_dist" min="20" max="200"></div>
   <div class="row"><label>Toleranz Durchflug m</label><input type="number" data-f="vgates" data-k="tol" min="0" max="15"></div>
