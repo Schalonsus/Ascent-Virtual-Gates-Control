@@ -1,7 +1,7 @@
 // sw.js - Zwischenspeicher fuer die VGATES-Webseite (v2.5, 19.12.2026)
 // Seite: erst aus dem Netz (damit Updates ankommen), ohne Netz aus dem Speicher.
 // Kartenkacheln: erst aus dem Speicher, sonst aus dem Netz und dann merken (max. ~3000 Kacheln).
-const SEITE = "vgates-seite-v25", KARTE = "vgates-karte-v1";
+const SEITE = "vgates-seite-v26", KARTE = "vgates-karte-v1";
 const DATEIEN = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(SEITE).then(c => c.addAll(DATEIEN)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("vgates-seite-") && k !== SEITE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
