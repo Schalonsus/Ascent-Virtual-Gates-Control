@@ -11,4 +11,4 @@ Steuerseite für **vgates / myosd** auf der Walksnail/Caddx-Ascent-Gnd (virtuell
 
 Dieselbe Seite liefert der C3 auch über sein WLAN „VGATES“ unter http://192.168.4.1 aus (z. B. für iPhone/Laptop).
 
-Stand: 20.12.2026 (vgates 2.5: Kamera-/Vorhersage-Einstellungen).
+Stand: 23.12.2026 (vgates 2.6: optischer Kreisel – Einstellungen unter Mehr → Kamera, Anzeige „Kreisel“ unter Aktuell).
