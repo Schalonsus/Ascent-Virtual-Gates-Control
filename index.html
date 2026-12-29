@@ -68,8 +68,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px;borde
  <div class="card"><h3>Aktuell</h3><div class="stat">
   <div>Zustand<b id="g-state">–</b></div><div>Runde<b id="g-lap">–</b></div><div>Zeit<b id="g-run">–</b></div>
   <div>Beste<b id="g-best">–</b></div><div>Letzte<b id="g-last">–</b></div><div>Gate<b id="g-gate">–</b></div>
-  <div>Kreisel<b id="g-vis">–</b></div></div>
+  <div>Kreisel<b id="g-vis">–</b></div><div>GPS-Verz.<b id="g-gpsd">–</b></div><div>Air Race<b id="g-ar">–</b></div></div>
   <div class="gl" id="g-msg"></div>
+ </div>
+ <div class="card"><h3>Training (2.7)</h3>
+  <div class="big"><span>Strecke einfliegen</span><label class="sw"><input type="checkbox" data-f="vgates" data-k="rec"><span></span></label></div>
+  <div class="gl" id="g-rec">Einschalten, losfliegen, eine Runde fliegen: schließt sich die Runde, werden die Gates gesetzt. Ausschalten beendet vorzeitig.</div>
+  <div class="row"><label>Gate-Abstand beim Einfliegen m</label><input type="number" data-f="vgates" data-k="rec_spacing" min="30" max="500" value="150"></div>
+  <div class="big"><span>Ghost der besten Runde + Zwischenzeiten</span><label class="sw"><input type="checkbox" data-f="vgates" data-k="ghost"><span></span></label></div>
+  <div class="big"><span>Air Race (Querlage je Gate)</span><label class="sw"><input type="checkbox" data-f="vgates" data-k="airrace"><span></span></label></div>
  </div>
  <div class="card"><h3>Strecke</h3>
   <div class="row"><label>Streckenart</label><select id="course-sel"></select></div>
@@ -187,7 +194,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px;borde
   <div class="row"><label>Sichtfeld diagonal °</label><input type="number" data-f="vgates" data-k="fov_diag" min="60" max="200" step="0.1"></div>
   <div class="row"><label>Kamera-Neigung °</label><input type="number" data-f="vgates" data-k="cam_tilt" min="-30" max="60" step="0.1"></div>
   <div class="row"><label>Bildmitte y-Versatz px</label><input type="number" data-f="vgates" data-k="cy_off" min="-300" max="300"></div>
-  <div class="row"><label>Richtungsquelle</label><select data-f="vgates" data-k="yaw_src"><option value="att">FC-Lage</option><option value="auto">GPS ab 20 km/h</option><option value="gps">GPS-Kurs</option></select></div>
+  <div class="row"><label>Richtungsquelle</label><select data-f="vgates" data-k="yaw_src"><option value="att">FC-Lage</option><option value="auto">GPS ab 20 km/h</option><option value="gps">GPS-Kurs</option><option value="kursm">FC-Lage + GPS-Kurs-Abgleich (2.7)</option></select></div>
+  <div class="row"><label>GPS-Verzögerung ms (-1 = selbst schätzen)</label><input type="number" data-f="vgates" data-k="gps_delay_ms" min="-1" max="1000" value="-1"></div>
   <div class="row"><label>Glättung</label><select data-f="vgates" data-k="smooth_mode"><option value="1">Vorhersage (2.5, schneller)</option><option value="0">Interpolation (2.4, ruhiger)</option></select></div>
   <div class="row"><label>Vorhersage-Rückversatz ms</label><input type="number" data-f="vgates" data-k="pred_ms" min="0" max="150" value="60"></div>
   <div class="row"><label>Interpolation ms (0 = aus, wie bis 2.3)</label><input type="number" data-f="vgates" data-k="smooth_ms" min="0" max="300" value="120"></div>
@@ -527,6 +535,9 @@ function update(){
   $("#bat").textContent=fc&&fc.volt?`Akku ${fc.volt.toFixed(1)} V ${fc.pct}%`:"Akku –";
   if(vg){$("#g-state").textContent=vg.enable?vg.state:"AUS";$("#g-lap").textContent=vg.lap||"–";$("#g-run").textContent=fmt(vg.run_ms);$("#g-best").textContent=fmt(vg.best_ms);
    $("#g-vis").textContent=vg.vis_state==2?(vg.vis_used?"aktiv "+(vg.vis_fps||0)+"/s":"bereit"):vg.vis_state==-1?"kein Bild":vg.vis_state===undefined?"–":"aus";
+   $("#g-gpsd").textContent=vg.gps_delay!==undefined?vg.gps_delay+" ms":"–";
+   $("#g-ar").textContent=vg.ar_cnt?vg.ar_ok+"/"+vg.ar_cnt:"–";
+   if(vg.rec_info!==undefined&&vg.rec_info)$("#g-rec").textContent="Einfliegen: "+vg.rec_info;
    $("#g-last").textContent=fmt(vg.last_ms)+(vg.missed?" (verpasst)":"");$("#g-gate").textContent=vg.gates?(vg.next+1)+"/"+vg.gates.length:"–";
    $("#g-msg").textContent=(vg.course?"Strecke: "+vg.course+(vg.seed?" #"+vg.seed:""):"")+(vg.msg?" · "+vg.msg:"");$("#calsw").checked=vg.mode=="cal";
    if(Date.now()-(touched["sim"]||0)>4000)$("#simsw").checked=!!vg.sim;
